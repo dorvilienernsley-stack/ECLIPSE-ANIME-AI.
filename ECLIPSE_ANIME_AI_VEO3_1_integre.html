@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#06060b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ECLIPSE ANIME AI — Studio 2D Mobile</title>
+  <style>
+    :root {
+      --bg-void: #06060b;
+      --bg-panel: #0e0d17;
+      --bg-elevated: #161424;
+      --bg-input: #100f1b;
+      --border-subtle: rgba(139, 92, 246, 0.22);
+      --border-strong: rgba(168, 85, 247, 0.55);
+      --purple-primary: #8b5cf6;
+      --purple-glow: #a855f7;
+      --purple-deep: #4c1d95;
+      --text-main: #f5f3ff;
+      --text-muted: #9ca3af;
+      --text-dim: #6b7280;
+      --status-ok: #10b981;
+      --status-warn: #f59e0b;
+      --status-err: #ef4444;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --nav-height: 68px;
+      --header-height: 60px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "Roboto Mono", Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    /* Layout Shell */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 640px;
+      margin: 0 auto;
+      background: radial-gradient(circle at 85% -10%, rgba(139, 92, 246, 0.16), transparent 45%),
+                  radial-gradient(circle at 10% 110%, rgba(109, 40, 217, 0.12), transparent 40%),
+                  var(--bg-void);
+      position: relative;
+      border-left: 1px solid rgba(255,255,255,0.03);
+      border-right: 1px solid rgba(255,255,255,0.03);
+    }
+
+    /* Header */
+    .studio-header {
+      height: var(--header-height);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(14, 13, 23, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #1e1b4b, #050509 70%);
+      border: 1.5px solid var(--purple-glow);
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.45), inset -4px -2px 8px rgba(168, 85, 247, 0.5);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-logo::after {
+      content: "";
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #06060b;
+      box-shadow: 2px 0 0 1px #c084fc;
+    }
+
+    .brand-title {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .brand-title strong {
+      font-size: 14px;
+      letter-spacing: 0.1em;
+      font-weight: 800;
+      background: linear-gradient(90deg, #fff, #c4b5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-title span {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .engine-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--status-warn);
+      box-shadow: 0 0 8px var(--status-warn);
+    }
+
+    .status-dot.connected {
+      background: var(--status-ok);
+      box-shadow: 0 0 8px var(--status-ok);
+    }
+
+    /* Main Scrollable Content */
+    .main-viewport {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 14px 14px 26px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards & Studio Panels */
+    .studio-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ddd6fe;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cut-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(139, 92, 246, 0.18);
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      color: #c4b5fd;
+    }
+
+    /* Form Controls */
+    label.field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid rgba(139, 92, 246, 0.28);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      padding: 12px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--purple-glow);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
+    }
+
+    /* Buttons */
+    .btn {
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s, opacity 0.15s, background 0.2s;
+      text-decoration: none;
+      color: var(--text-main);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      border-color: rgba(216, 180, 254, 0.35);
+      box-shadow: 0 4px 16px rgba(139, 92, 246, 0.35);
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      border-color: var(--border-subtle);
+      color: #e9d5ff;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: rgba(255,255,255,0.12);
+      color: var(--text-muted);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.38);
+      color: #fca5a5;
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-row > .btn {
+      flex: 1;
+      min-width: 120px;
+    }
+
+    /* Character Import Dropzone */
+    .char-import-box {
+      position: relative;
+      border: 1.5px dashed rgba(168, 85, 247, 0.45);
+      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, rgba(139, 92, 246, 0.07), rgba(16, 15, 27, 0.9));
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      text-align: center;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .char-import-box img {
+      max-height: 190px;
+      max-width: 100%;
+      border-radius: 10px;
+      object-fit: contain;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: #050508;
+    }
+
+    .char-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .char-placeholder strong {
+      color: #ddd6fe;
+    }
+
+    /* Prompt Chips */
+    .chip-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .chip-scroll::-webkit-scrollbar { display: none; }
+
+    .prompt-chip {
+      flex-shrink: 0;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: #c4b5fd;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    /* Anime 2D Style Grid */
+    .style-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .style-card {
+      background: var(--bg-input);
+      border: 1px solid rgba(139, 92, 246, 0.22);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+
+    .style-card.selected {
+      background: rgba(139, 92, 246, 0.2);
+      border-color: var(--purple-glow);
+      box-shadow: 0 0 12px rgba(139, 92, 246, 0.25);
+    }
+
+    .style-card strong {
+      font-size: 12px;
+      color: #f5f3ff;
+    }
+
+    .style-card span {
+      font-size: 10px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    /* Duration Selector */
+    .duration-pills {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .dur-pill {
+      min-height: 40px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .dur-pill.active {
+      background: var(--purple-primary);
+      border-color: #ddd6fe;
+      color: #fff;
+    }
+
+    /* Honest AI Diagnostic Banner */
+    .notice-box {
+      border-radius: var(--radius-md);
+      padding: 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.08);
+      color: #fde68a;
+    }
+
+    .notice-box.success {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.08);
+      color: #a7f3d0;
+    }
+
+    .notice-box.error {
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.1);
+      color: #fecaca;
+    }
+
+    /* Scene List Items */
+    .scene-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .scene-item.active-scene {
+      border-color: var(--purple-glow);
+      box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.2);
+    }
+
+    .scene-thumb {
+      width: 62px;
+      height: 62px;
+      border-radius: 8px;
+      background: #07060d;
+      border: 1px solid rgba(255,255,255,0.1);
+      object-fit: cover;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      overflow: hidden;
+    }
+
+    .scene-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .scene-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .scene-meta-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .scene-meta strong {
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge-status {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .badge-draft { background: rgba(107,114,128,0.25); color: #d1d5db; }
+    .badge-storyboard { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
+    .badge-ai { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+
+    .scene-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .scene-actions {
+      display: flex;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    /* Preview Player & Timeline */
+    .studio-monitor {
+      background: #030306;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .monitor-canvas-wrap {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #020204;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .monitor-canvas-wrap.portrait {
+      aspect-ratio: 9 / 16;
+      max-height: 360px;
+      margin: 0 auto;
+    }
+
+    canvas#previewCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .monitor-bar {
+      padding: 8px 12px;
+      background: #0b0a12;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    /* Multi-track Timeline */
+    .timeline-container {
+      background: #090810;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      position: relative;
+      padding: 10px;
+    }
+
+    .timeline-tracks {
+      min-width: 100%;
+      width: max-content;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .timeline-ruler {
+      display: flex;
+      height: 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      position: relative;
+    }
+
+    .track-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 44px;
+      background: rgba(255,255,255,0.02);
+      border-radius: 6px;
+      padding: 4px;
+    }
+
+    .track-label {
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      background: #131120;
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      padding: 4px 6px;
+      color: #c4b5fd;
+      min-width: 54px;
+      text-align: center;
+      margin-right: 4px;
+    }
+
+    .tl-clip {
+      height: 36px;
+      border-radius: 6px;
+      padding: 4px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      border: 1px solid rgba(168, 85, 247, 0.5);
+      background: linear-gradient(135deg, rgba(109, 40, 217, 0.45), rgba(76, 29, 149, 0.35));
+      flex-shrink: 0;
+    }
+
+    .tl-clip.selected {
+      border-color: #fff;
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.6);
+    }
+
+    .tl-clip.audio {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(6, 95, 70, 0.35));
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .tl-clip.empty-audio {
+      background: rgba(255,255,255,0.03);
+      border: 1px dashed rgba(255,255,255,0.1);
+      color: var(--text-dim);
+    }
+
+    .tl-clip span {
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tl-clip small {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: #ddd6fe;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      height: var(--nav-height);
+      background: rgba(14, 13, 23, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      flex-shrink: 0;
+      z-index: 30;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .nav-btn svg {
+      width: 21px;
+      height: 21px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+    }
+
+    .nav-btn.active {
+      color: #c4b5fd;
+    }
+
+    .nav-btn.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      width: 36px;
+      height: 3px;
+      border-radius: 0 0 4px 4px;
+      background: var(--purple-glow);
+      box-shadow: 0 0 10px var(--purple-glow);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 3, 8, 0.84);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 580px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 85dvh;
+      overflow-y: auto;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: #1b1730;
+      border: 1px solid var(--purple-glow);
+      color: #f5f3ff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .code-block {
+      background: #050509;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #c4b5fd;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .range-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--purple-primary);
+    }
+
+    .mono-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #ddd6fe;
+      min-width: 38px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="studio-header">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true"></div>
+        <div class="brand-title">
+          <strong>ECLIPSE ANIME AI</strong>
+          <span>STUDIO ANIMATION 2D • 24 FPS</span>
+        </div>
+      </div>
+      <button class="engine-pill" id="headerEngineBtn" type="button">
+        <span class="status-dot" id="headerEngineDot"></span>
+        <span id="headerEngineLabel">Moteur IA : Off</span>
+      </button>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-viewport">
+
+      <!-- TAB 1: ATELIER (CREATION DE SCENE) -->
+      <section class="tab-pane active" id="tab-studio">
+        <div class="studio-card">
+          <div class="card-header">
+            <div class="card-title">
+              <span>Scène active</span>
+              <span class="cut-badge" id="activeCutBadge">CUT #01</span>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="newSceneFromStudioBtn" type="button">+ Nouvelle scène</button>
+          </div>
+          <div>
+            <label class="field-label" for="sceneTitleInput">Titre de la séquence</label>
+            <input type="text" id="sceneTitleInput" placeholder="Ex : Rencontre sous la pluie néon" />
+          </div>
+        </div>
+
+        <!-- 1. Importer image personnage -->
+        <div class="studio-card">
+          <div class="card-header">
+            <div class="card-title">1. Personnage (Galerie)</div>
+            <button class="btn btn-ghost btn-sm" id="clearCharImgBtn" type="button" style="display:none;">Retirer</button>
+          </div>
+          <input type="file" id="charFileInput" accept="image/*" hidden />
+          <div class="char-import-box" id="charDropzone" role="button" tabindex="0">
+            <div class="char-placeholder" id="charPlaceholder">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="1.8">
+                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <path d="M21 15l-5-5L5 21"/>
+              </svg>
+              <strong>Importer depuis la galerie Android</strong>
+              <span>PNG, JPG ou WebP — Feuille de personnage / Design 2D</span>
+            </div>
+            <img id="charPreviewImg" alt="Personnage importé" style="display:none;" />
+          </div>
+        </div>
+
+        <!-- 2. Prompt de scène -->
+        <div class="studio-card">
+          <div class="card-header">
+            <div class="card-title">2. Prompt de mise en scène</div>
+          </div>
+          <div>
+            <label class="field-label" for="scenePromptInput">Description visuelle, mouvement caméra & éclairage</label>
+            <textarea id="scenePromptInput" placeholder="Décrivez l'action du personnage, le décor japonais, les effets sakuga, la caméra (ex : gros plan dramatique, vent dans les cheveux, néons violets)..."></textarea>
+          </div>
+          <div class="chip-scroll" aria-label="Aides de prompt">
+            <button class="prompt-chip" type="button" data-tag="mouvement caméra travelling avant">+ Travelling avant</button>
+            <button class="prompt-chip" type="button" data-tag="animation sakuga fluide 24fps">+ Sakuga fluide</button>
+            <button class="prompt-chip" type="button" data-tag="éclairage nocturne néon violet pluie">+ Pluie néon</button>
+            <button class="prompt-chip" type="button" data-tag="contre-plongée héroïque particules">+ Contre-plongée</button>
+            <button class="prompt-chip" type="button" data-tag="vent fort pétales de sakura">+ Sakura au vent</button>
+          </div>
+        </div>
+
+        <!-- 3. Style Anime Japonais 2D -->
+        <div class="studio-card">
+          <div class="card-header">
+            <div class="card-title">3. Style Anime Japonais 2D</div>
+          </div>
+          <div class="style-grid" id="animeStyleGrid"></div>
+        </div>
+
+        <!-- 4. Durée de la séquence -->
+        <div class="studio-card">
+          <div class="card-header">
+            <div class="card-title">4. Durée de la séquence</div>
+            <span class="cut-badge" id="durationBadge">4s</span>
+          </div>
+          <div class="duration-pills" id="durationPills">
+            <button class="dur-pill" type="button" data-sec="2">2s</button>
+            <button class="dur-pill active" type="button" data-sec="4">4s</button>
+            <button class="dur-pill" type="button" data-sec="6">6s</button>
+            <button class="dur-pill" type="button" data-sec="8">8s</button>
+            <button class="dur-pill" type="button" data-sec="10">10s</button>
+          </div>
+        </div>
+
+        <!-- 5. Génération Vidéo IA (sans simulation trompeuse) -->
+        <div class="studio-card">
+          <div class="card-header">
+            <div class="card-title">5. Génération Vidéo IA</div>
+            <span class="badge-status badge-draft" id="sceneGenStatusBadge">BROUILLON</span>
+          </div>
+          <div id="studioEngineNotice" class="notice-box">
+            <strong>Moteur vidéo non connecté :</strong> Aucune fausse génération vidéo ne sera simulée. Connectez un moteur réel dans <em>Moteur IA</em> ou enregistrez la scène en mode <strong>Storyboard</strong> pour monter vos voix et votre timeline.
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="generateAiVideoBtn" type="button">
+              Générer la vidéo IA
+            </button>
+            <button class="btn btn-secondary" id="saveStoryboardBtn" type="button">
+              Valider en Storyboard
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SCENES & VOIX FRANCAISES -->
+      <section class="tab-pane" id="tab-scenes">
+        <div class="studio-card">
+          <div class="card-header">
+            <div class="card-title">6. Organisation des scènes</div>
+            <button class="btn btn-primary btn-sm" id="addSceneBtn" type="button">+ Ajouter</button>
+          </div>
+          <div id="sceneListContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+
+        <!-- 7. Dialogues & Voix Françaises -->
+        <div class="studio-card">
+          <div class="card-header">
+            <div class="card-title">7. Dialogue & Voix Française</div>
+            <span class="cut-badge" id="voiceCutBadge">CUT #01</span>
+          </div>
+          <div>
+            <label class="field-label" for="speakerInput">Nom du personnage</label>
+            <input type="text" id="speakerInput" placeholder="Ex : Akira, Kael, Narrateur..." />
+          </div>
+          <div>
+            <label class="field-label" for="dialogueTextInput">Réplique (en français)</label>
+            
+            <textarea id="dialogueTextInput" placeholder="Écris ici la réplique en français..."></textarea>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="saveDialogueBtn" type="button">Enregistrer le dialogue</button>
+            <button class="btn btn-ghost" id="speakDialogueBtn" type="button">Écouter (voix du téléphone)</button>
+          </div>
+          <p class="scene-desc">La lecture utilise la synthèse vocale disponible sur Android. Elle ne crée pas encore une voix de doublage professionnelle.</p>
+        </div>
+
+        <div class="studio-card">
+          <div class="card-title">8. Montage / Timeline</div>
+          <div id="timelineList" style="display:flex;flex-direction:column;gap:8px;">
+            <p class="scene-desc">Tes scènes enregistrées apparaîtront ici.</p>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="exportProjectBtn" type="button">Exporter le projet JSON</button>
+            <button class="btn btn-ghost" id="clearProjectBtn" type="button">Effacer le projet</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: APERÇU -->
+      <section class="tab-pane" id="tab-preview">
+        <div class="studio-card">
+          <div class="card-title">Aperçu du storyboard</div>
+          <div class="studio-monitor">
+            <div class="monitor-canvas-wrap" id="previewWrap">
+              <canvas id="previewCanvas" width="1280" height="720"></canvas>
+            </div>
+            <div class="monitor-bar">
+              <span id="previewTitle">Aucune scène sélectionnée</span>
+              <span id="previewDuration">00:00</span>
+            </div>
+          </div>
+          <p class="scene-desc">Cet aperçu montre une carte de storyboard. Il ne s'agit pas d'une vidéo animée générée par IA.</p>
+          <button class="btn btn-secondary" id="downloadPreviewBtn" type="button">Télécharger l'image d'aperçu</button>
+        </div>
+      </section>
+
+      <!-- TAB 4: MOTEUR IA -->
+      <section class="tab-pane" id="tab-engine">
+        <div class="studio-card">
+          <div class="card-header">
+            <div class="card-title">Moteur vidéo Google Veo 3.1</div>
+            <span class="cut-badge">24 FPS</span>
+          </div>
+          <div class="notice-box">
+            Interface préparée pour le véritable moteur Veo 3.1 sur Google Cloud Vertex AI. La génération exige un serveur sécurisé relié à un projet Google Cloud autorisé. Ce fichier ne contient aucune clé secrète.
+          </div>
+          <label class="field-label" for="veoBackendUrl">Adresse du serveur de génération</label>
+          <input type="url" id="veoBackendUrl" value="/api/veo" placeholder="https://ton-serveur.example/api/veo" />
+          <p class="scene-desc">Sur ton site hébergé, laisse /api/veo si ton serveur utilise cette adresse. Une page ouverte directement depuis la mémoire du téléphone ne peut pas appeler une route serveur locale inexistante.</p>
+          <label class="field-label" for="veoPromptInput">Description détaillée de l'animation (anglais conseillé)</label>
+          <textarea id="veoPromptInput" placeholder="Anime the provided 2D character in a professionally produced Japanese anime scene. Preserve the exact character design, face, hairstyle, outfit and colors. Fluid hand-drawn 2D animation, expressive key poses, clean line art, consistent proportions, cinematic composition, detailed background, controlled camera movement..."></textarea>
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="useScenePromptBtn" type="button">Utiliser le prompt de ma scène</button>
+            <button class="btn btn-ghost" id="useAnimePromptBtn" type="button">Améliorer le prompt anime</button>
+          </div>
+          <label class="field-label" for="veoAspect">Format vidéo</label>
+          <select id="veoAspect">
+            <option value="16:9">16:9 — épisode / écran large</option>
+            <option value="9:16">9:16 — téléphone</option>
+          </select>
+          <label class="field-label" for="veoResolution">Résolution</label>
+          <select id="veoResolution">
+            <option value="720p">720p — plus léger</option>
+            <option value="1080p">1080p — haute qualité</option>
+          </select>
+          <label class="field-label" for="veoDuration">Durée de génération</label>
+          <select id="veoDuration">
+            <option value="8">8 secondes — référence personnage</option>
+            <option value="6">6 secondes</option>
+            <option value="4">4 secondes</option>
+          </select>
+          <div class="notice-box">
+            Pour conserver l'apparence du personnage, l'application transmet l'image importée comme référence. Veo 3.1 prend en charge jusqu'à trois images de référence d'un même sujet selon le mode utilisé. La cohérence parfaite entre plusieurs scènes n'est toutefois pas garantie.
+          </div>
+          <button class="btn btn-primary" id="veoGenerateBtn" type="button">Générer avec Veo 3.1</button>
+          <div id="veoStatus" class="notice-box" aria-live="polite">En attente — serveur non vérifié.</div>
+          <div id="veoResult" style="display:none;gap:10px;">
+            <video id="veoVideo" controls playsinline style="width:100%;border-radius:12px;background:#000;"></video>
+            <a id="veoDownload" class="btn btn-secondary" download="eclipse-anime-veo.mp4">Télécharger la vidéo MP4</a>
+          </div>
+          <p class="scene-desc">Veo est un service cloud avec quotas et coûts éventuels. La qualité dépend du prompt, de l'image source, du modèle et des réglages : aucun outil ne peut garantir à lui seul un résultat identique à un épisode réalisé par un studio.</p>
+          <button class="btn btn-ghost" id="engineHelpBtn" type="button">À propos de la connexion sécurisée</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navigation">
+      <button class="nav-btn active" data-tab="studio" type="button">✦<span>Atelier</span></button>
+      <button class="nav-btn" data-tab="scenes" type="button">▤<span>Scènes & voix</span></button>
+      <button class="nav-btn" data-tab="preview" type="button">▶<span>Aperçu</span></button>
+      <button class="nav-btn" data-tab="engine" type="button">⚙<span>Moteur IA</span></button>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    const state = {
+      scenes: [],
+      activeId: null,
+      duration: 4,
+      style: "Anime moderne",
+      characterData: null
+    };
+    const styles = [
+      ["Anime moderne", "Lignes nettes, couleurs cinématographiques"],
+      ["Shonen dynamique", "Énergie, poses héroïques, contrastes"],
+      ["Aquarelle", "Décors doux et textures peintes"],
+      ["Anime rétro", "Palette vintage et grain léger"],
+      ["Fantaisie", "Lumières magiques et atmosphère épique"],
+      ["Sombre cinématique", "Ombres profondes et ambiance dramatique"]
+    ];
+
+    function toast(message) {
+      const el = $("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+    function activeScene() {
+      return state.scenes.find(s => s.id === state.activeId) || null;
+    }
+    function renderStyles() {
+      $("animeStyleGrid").innerHTML = "";
+      styles.forEach(([name, desc]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "style-card" + (state.style === name ? " selected" : "");
+        const strong = document.createElement("strong");
+        strong.textContent = name;
+        const span = document.createElement("span");
+        span.textContent = desc;
+        b.append(strong, span);
+        b.addEventListener("click", () => {
+          state.style = name;
+          renderStyles();
+          toast("Style choisi : " + name);
+        });
+        $("animeStyleGrid").appendChild(b);
+      });
+    }
+    function syncForm() {
+      const s = activeScene();
+      $("sceneTitleInput").value = s?.title || "";
+      $("scenePromptInput").value = s?.prompt || "";
+      $("speakerInput").value = s?.speaker || "";
+      $("dialogueTextInput").value = s?.dialogue || "";
+      $("activeCutBadge").textContent = "CUT #" + String(Math.max(1, state.scenes.indexOf(s) + 1)).padStart(2, "0");
+      $("voiceCutBadge").textContent = $("activeCutBadge").textContent;
+      $("durationBadge").textContent = state.duration + "s";
+      document.querySelectorAll(".dur-pill").forEach(b => b.classList.toggle("active", Number(b.dataset.sec) === state.duration));
+      $("sceneGenStatusBadge").textContent = s?.saved ? "STORYBOARD" : "BROUILLON";
+      $("sceneGenStatusBadge").className = "badge-status " + (s?.saved ? "badge-storyboard" : "badge-draft");
+      renderPreview();
+      renderScenes();
+      renderTimeline();
+    }
+    function readForm() {
+      const s = activeScene();
+      if (!s) return;
+      s.title = $("sceneTitleInput").value.trim();
+      s.prompt = $("scenePromptInput").value.trim();
+      s.speaker = $("speakerInput").value.trim();
+      s.dialogue = $("dialogueTextInput").value.trim();
+      s.duration = state.duration;
+      s.style = state.style;
+      s.characterData = state.characterData;
+    }
+    function addScene() {
+      readForm();
+      const id = "scene-" + Date.now() + "-" + Math.floor(Math.random() * 10000);
+      state.scenes.push({
+        id, title: "Nouvelle scène " + (state.scenes.length + 1),
+        prompt: "", speaker: "", dialogue: "", duration: 4,
+        style: state.style, saved: false, characterData: state.characterData
+      });
+      state.activeId = id;
+      state.duration = 4;
+      syncForm();
+      toast("Nouvelle scène créée.");
+    }
+    function renderScenes() {
+      const host = $("sceneListContainer");
+      host.innerHTML = "";
+      if (!state.scenes.length) {
+        host.textContent = "Aucune scène. Appuie sur « Ajouter » pour commencer.";
+        return;
+      }
+      state.scenes.forEach((s, i) => {
+        const item = document.createElement("div");
+        item.className = "scene-item" + (s.id === state.activeId ? " active-scene" : "");
+        const thumb = document.createElement("div");
+        thumb.className = "scene-thumb";
+        if (s.characterData) {
+          const img = document.createElement("img");
+          img.src = s.characterData;
+          img.alt = "Personnage";
+          thumb.appendChild(img);
+        } else thumb.textContent = "CUT " + (i + 1);
+        const meta = document.createElement("div");
+        meta.className = "scene-meta";
+        const title = document.createElement("strong");
+        title.textContent = s.title || "Scène sans titre";
+        const desc = document.createElement("div");
+        desc.className = "scene-desc";
+        desc.textContent = (s.prompt || "Aucune description") + " · " + s.duration + "s";
+        const status = document.createElement("span");
+        status.className = "badge-status " + (s.saved ? "badge-storyboard" : "badge-draft");
+        status.textContent = s.saved ? "STORYBOARD" : "BROUILLON";
+        const actions = document.createElement("div");
+        actions.className = "scene-actions";
+        const select = document.createElement("button");
+        select.className = "btn btn-secondary btn-sm";
+        select.type = "button";
+        select.textContent = "Ouvrir";
+        select.addEventListener("click", () => {
+          readForm(); state.activeId = s.id; state.duration = s.duration || 4; state.style = s.style || styles[0][0]; syncForm();
+        });
+        const del = document.createElement("button");
+        del.className = "btn btn-danger btn-sm";
+        del.type = "button";
+        del.textContent = "Supprimer";
+        del.addEventListener("click", () => {
+          state.scenes = state.scenes.filter(x => x.id !== s.id);
+          if (state.activeId === s.id) state.activeId = state.scenes[0]?.id || null;
+          if (!state.activeId) addScene();
+          else { state.duration = activeScene().duration || 4; syncForm(); }
+          toast("Scène supprimée.");
+        });
+        actions.append(select, del);
+        meta.append(title, desc, status, actions);
+        item.append(thumb, meta);
+        host.appendChild(item);
+      });
+    }
+    function renderTimeline() {
+      const host = $("timelineList");
+      host.innerHTML = "";
+      if (!state.scenes.length) {
+        host.textContent = "Tes scènes enregistrées apparaîtront ici.";
+        return;
+      }
+      state.scenes.forEach((s, i) => {
+        const row = document.createElement("div");
+        row.className = "scene-item";
+        const label = document.createElement("strong");
+        label.textContent = "CUT " + String(i + 1).padStart(2, "0") + " — " + (s.title || "Sans titre");
+        const detail = document.createElement("div");
+        detail.className = "scene-desc";
+        detail.textContent = s.duration + " secondes · " + (s.dialogue ? "Dialogue présent" : "Sans dialogue");
+        row.append(label, detail);
+        host.appendChild(row);
+      });
+    }
+    function renderPreview() {
+      const canvas = $("previewCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const s = activeScene();
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, "#17102e");
+      grad.addColorStop(1, "#05050b");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#c4b5fd";
+      ctx.font = "bold 34px sans-serif";
+      ctx.fillText("ECLIPSE ANIME AI", 70, 100);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 58px sans-serif";
+      wrapText(ctx, s?.title || "Ton storyboard", 70, 260, 1100, 72);
+      ctx.fillStyle = "#c7c3d6";
+      ctx.font = "30px sans-serif";
+      wrapText(ctx, s?.prompt || "Ajoute une description pour préparer ta scène.", 70, 430, 1100, 46);
+      ctx.fillStyle = "#a78bfa";
+      ctx.font = "26px monospace";
+      ctx.fillText((s?.style || state.style) + " · " + (s?.duration || state.duration) + "s", 70, 650);
+      $("previewTitle").textContent = s?.title || "Aucune scène sélectionnée";
+      $("previewDuration").textContent = "00:" + String(s?.duration || state.duration).padStart(2, "0");
+    }
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = String(text).split(/\s+/);
+      let line = "";
+      for (const word of words) {
+        const test = line ? line + " " + word : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          ctx.fillText(line, x, y); line = word; y += lineHeight;
+        } else line = test;
+      }
+      if (line) ctx.fillText(line, x, y);
+    }
+    function switchTab(name) {
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === "tab-" + name));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      if (name === "preview") renderPreview();
+    }
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    $("charDropzone").addEventListener("click", () => $("charFileInput").click());
+    $("charDropzone").addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("charFileInput").click(); }
+    });
+    $("charFileInput").addEventListener("change", e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/")) return toast("Choisis un fichier image.");
+      if (file.size > 8 * 1024 * 1024) return toast("Image trop lourde : maximum 8 Mo.");
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.characterData = reader.result;
+        $("charPreviewImg").src = reader.result;
+        $("charPreviewImg").style.display = "block";
+        $("charPlaceholder").style.display = "none";
+        $("clearCharImgBtn").style.display = "inline-flex";
+        readForm(); toast("Personnage importé.");
+      };
+      reader.readAsDataURL(file);
+    });
+    $("clearCharImgBtn").addEventListener("click", () => {
+      state.characterData = null;
+      $("charPreviewImg").removeAttribute("src");
+      $("charPreviewImg").style.display = "none";
+      $("charPlaceholder").style.display = "flex";
+      $("clearCharImgBtn").style.display = "none";
+      readForm();
+    });
+    document.querySelectorAll(".prompt-chip").forEach(b => b.addEventListener("click", () => {
+      const field = $("scenePromptInput");
+      field.value = (field.value.trim() ? field.value.trim() + ", " : "") + b.dataset.tag;
+      readForm();
+    }));
+    document.querySelectorAll(".dur-pill").forEach(b => b.addEventListener("click", () => {
+      state.duration = Number(b.dataset.sec); readForm(); syncForm();
+    }));
+    ["sceneTitleInput", "scenePromptInput", "speakerInput", "dialogueTextInput"].forEach(id => {
+      $(id).addEventListener("input", () => { readForm(); renderPreview(); });
+    });
+    $("newSceneFromStudioBtn").addEventListener("click", addScene);
+    $("addSceneBtn").addEventListener("click", addScene);
+    $("saveStoryboardBtn").addEventListener("click", () => {
+      readForm();
+      const s = activeScene();
+      if (!s) return toast("Crée d'abord une scène.");
+      if (!s.title) s.title = "Scène " + (state.scenes.indexOf(s) + 1);
+      s.saved = true; syncForm(); toast("Scène enregistrée dans le storyboard.");
+    });
+    $("generateAiVideoBtn").addEventListener("click", () => {
+      readForm();
+      const s = activeScene();
+      $("veoPromptInput").value = s?.prompt || "";
+      switchTab("engine");
+      toast("Prépare ton prompt puis lance Veo 3.1.");
+    });
+
+    $("useScenePromptBtn").addEventListener("click", () => {
+      readForm();
+      const s = activeScene();
+      if (!s?.prompt) return toast("Ajoute d'abord une description dans ta scène.");
+      $("veoPromptInput").value = s.prompt;
+      toast("Prompt de la scène importé.");
+    });
+    $("useAnimePromptBtn").addEventListener("click", () => {
+      const base = $("veoPromptInput").value.trim();
+      const quality = "Professional Japanese 2D anime production, hand-drawn cel animation, strong clean line art, carefully designed keyframes and in-betweens, fluid natural motion, expressive but consistent character acting, stable face and costume design, coherent anatomy, detailed painted background, cinematic lighting, intentional camera movement, polished compositing. Preserve the reference character identity and design. No 3D look, no photorealism, no redesign, no extra limbs, no flicker, no subtitles, no text.";
+      $("veoPromptInput").value = (base ? base + "\\n\\n" : "") + quality;
+      toast("Instructions de qualité anime ajoutées.");
+    });
+
+    async function generateWithVeo() {
+      const endpoint = $("veoBackendUrl").value.trim().replace(/\/$/, "");
+      const prompt = $("veoPromptInput").value.trim();
+      const s = activeScene();
+      if (!endpoint) return toast("Indique l'adresse de ton serveur.");
+      if (!prompt) return toast("Écris une description de scène.");
+      if (!state.characterData) return toast("Importe d'abord une image de personnage.");
+      const status = $("veoStatus");
+      const btn = $("veoGenerateBtn");
+      const result = $("veoResult");
+      result.style.display = "none";
+      btn.disabled = true;
+      status.className = "notice-box";
+      status.textContent = "Envoi de la demande au serveur sécurisé…";
+      try {
+        const comma = state.characterData.indexOf(",");
+        const imageData = comma >= 0 ? state.characterData.slice(comma + 1) : state.characterData;
+        const mimeMatch = state.characterData.match(/^data:(image\/[^;]+);base64,/);
+        const response = await fetch(endpoint + "/generate", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            model: "veo-3.1-generate-001",
+            prompt,
+            imageBase64: imageData,
+            mimeType: mimeMatch ? mimeMatch[1] : "image/png",
+            aspectRatio: $("veoAspect").value,
+            resolution: $("veoResolution").value,
+            durationSeconds: Number($("veoDuration").value),
+            sceneTitle: s?.title || "Eclipse anime scene"
+          })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || data.message || ("Erreur serveur " + response.status));
+        if (data.videoUrl) {
+          showVeoVideo(data.videoUrl);
+          status.className = "notice-box success";
+          status.textContent = "Vidéo générée avec succès.";
+          return;
+        }
+        const operationName = data.operationName || data.name || data.operationId;
+        if (!operationName) throw new Error("Le serveur n'a pas renvoyé videoUrl ou operationName.");
+        status.textContent = "Génération en cours sur Google Veo…";
+        let finished = false;
+        for (let i = 0; i < 90; i++) {
+          await new Promise(resolve => setTimeout(resolve, 5000));
+          const poll = await fetch(endpoint + "/operations/" + encodeURIComponent(operationName));
+          const op = await poll.json().catch(() => ({}));
+          if (!poll.ok) throw new Error(op.error || "Impossible de vérifier la génération.");
+          if (op.error) throw new Error(op.error.message || op.error);
+          if (op.videoUrl || op.done === true) {
+            const videoUrl = op.videoUrl || op.result?.videoUrl;
+            if (!videoUrl) throw new Error("Opération terminée, mais aucune adresse vidéo n'a été fournie par le serveur.");
+            showVeoVideo(videoUrl);
+            status.className = "notice-box success";
+            status.textContent = "Vidéo générée avec succès.";
+            finished = true;
+            break;
+          }
+          status.textContent = "Veo travaille sur ta scène… (" + (i + 1) + "/90)";
+        }
+        if (!finished) throw new Error("La génération prend plus de temps que prévu. Vérifie l'état de l'opération sur ton serveur.");
+      } catch (err) {
+        status.className = "notice-box error";
+        status.textContent = "Connexion impossible : " + err.message + " — Vérifie que le serveur Veo est déployé et configuré.";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+    function showVeoVideo(url) {
+      $("veoVideo").src = url;
+      $("veoDownload").href = url;
+      $("veoResult").style.display = "flex";
+    }
+    $("veoGenerateBtn").addEventListener("click", generateWithVeo);
+    $("saveDialogueBtn").addEventListener("click", () => { readForm(); toast("Dialogue enregistré dans la scène."); });
+    $("speakDialogueBtn").addEventListener("click", () => {
+      const text = $("dialogueTextInput").value.trim();
+      if (!text) return toast("Écris d'abord une réplique.");
+      if (!("speechSynthesis" in window)) return toast("Synthèse vocale non disponible sur ce navigateur.");
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "fr-FR"; window.speechSynthesis.speak(utter);
+    });
+    $("exportProjectBtn").addEventListener("click", () => {
+      readForm();
+      const payload = {app: "ECLIPSE ANIME AI", version: 1, exportedAt: new Date().toISOString(), scenes: state.scenes};
+      downloadBlob(new Blob([JSON.stringify(payload, null, 2)], {type: "application/json"}), "eclipse-anime-projet.json");
+      toast("Projet JSON exporté.");
+    });
+    $("clearProjectBtn").addEventListener("click", () => {
+      if (!confirm("Effacer toutes les scènes de ce projet ?")) return;
+      state.scenes = []; state.activeId = null; addScene(); toast("Projet réinitialisé.");
+    });
+    $("downloadPreviewBtn").addEventListener("click", () => {
+      $("previewCanvas").toBlob(blob => blob && downloadBlob(blob, "eclipse-storyboard.png"));
+    });
+    $("engineHelpBtn").addEventListener("click", () => {
+      alert("Veo 3.1 est un moteur cloud. Pour l'utiliser, le site doit être hébergé avec un serveur /api/veo qui appelle Google Cloud Vertex AI. La clé et les identifiants Google doivent rester côté serveur, jamais dans ce fichier HTML.");
+    });
+    $("headerEngineBtn").addEventListener("click", () => switchTab("engine"));
+    document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => { readForm(); switchTab(b.dataset.tab); }));
+    renderStyles();
+    addScene();
+  })();
+  </script>
+</body>
+</html>
